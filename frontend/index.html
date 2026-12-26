@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Python Task API</title>
+<style>body{font-family:Inter,system-ui,sans-serif;margin:0;background:linear-gradient(135deg,#3776ab,#ffd343);min-height:100vh;color:#17202a}.wrap{max-width:860px;margin:auto;padding:36px 18px}.card{background:#fff;border-radius:18px;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.2);margin-bottom:16px}h1{color:#fff;margin:0 0 6px}.sub{color:#e8f6ff;margin-bottom:22px}input,select,button{padding:11px 13px;border:1px solid #d6dde5;border-radius:10px;font-size:15px}button{background:#3776ab;color:#fff;border:0;cursor:pointer;font-weight:600}.row{display:flex;gap:10px;flex-wrap:wrap}.row input{flex:1;min-width:160px}.task{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #edf1f5}.badge{background:#fff3cd;color:#7a5a00;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700}.del{background:#dc3545;padding:7px 11px}.err{color:#b42318;min-height:20px}.muted{color:#667085;font-size:14px}</style></head>
+<body><div class="wrap"><h1>🐍 Python Task API</h1><p class="sub">Advanced learning project — JWT auth, validation, search and pagination. Currently learning backend development.</p>
+<div class="card"><h3>Login (demo)</h3><form id="login" class="row"><input id="email" value="demo@example.com"><input id="password" type="password" value="demo1234"><button>Login</button></form><p id="auth" class="muted"></p></div>
+<div class="card"><form id="add" class="row"><input id="title" placeholder="New task (3-100 characters)" required><select id="priority"><option>low</option><option selected>medium</option><option>high</option></select><button>Add task</button></form>
+<p class="err" id="error"></p><div class="row"><input id="q" placeholder="Search tasks..."><button id="search" type="button">Search</button></div>
+<div id="list"></div><div class="row" style="margin-top:16px"><button id="prev" type="button">← Previous</button><span id="page" class="muted"></span><button id="next" type="button">Next →</button></div></div></div>
+<script>
+var BASE='http://localhost:8000';var page=1;var pages=1;
+function token(){return localStorage.getItem('jwt')||''}
+function showError(m){document.getElementById('error').textContent=m||''}
+async function api(path,opts){opts=opts||{};opts.headers=Object.assign({'Content-Type':'application/json'},opts.headers||{});if(token())opts.headers.Authorization='Bearer '+token();var r=await fetch(BASE+path,opts);var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error((d.error&&d.error.message)||('HTTP '+r.status));return d}
+async function load(){try{showError('');var q=encodeURIComponent(document.getElementById('q').value);var d=await api('/api/tasks?q='+q+'&page='+page+'&limit=5');pages=d.pagination.pages;document.getElementById('page').textContent='Page '+d.pagination.page+' of '+pages+' · '+d.pagination.total+' tasks';document.getElementById('list').innerHTML=d.data.map(function(t){return '<div class="task"><span>'+t.title+' <span class="badge">'+t.priority+'</span></span><button class="del" onclick="delTask('+t.id+')">Delete</button></div>'}).join('')||'<p class="muted">No tasks found.</p>'}catch(e){showError(e.message+' — is the API running at '+BASE+'?')}}
+async function delTask(id){try{await api('/api/tasks/'+id,{method:'DELETE'});load()}catch(e){showError(e.message)}}
+document.getElementById('login').onsubmit=async function(e){e.preventDefault();try{var d=await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:document.getElementById('email').value,password:document.getElementById('password').value})});localStorage.setItem('jwt',d.token);document.getElementById('auth').textContent='Logged in — JWT stored locally.';load()}catch(err){showError(err.message)}};
+document.getElementById('add').onsubmit=async function(e){e.preventDefault();try{await api('/api/tasks',{method:'POST',body:JSON.stringify({title:document.getElementById('title').value,priority:document.getElementById('priority').value})});document.getElementById('title').value='';load()}catch(err){showError(err.message)}};
+document.getElementById('search').onclick=function(){page=1;load()};
+document.getElementById('prev').onclick=function(){if(page>1){page--;load()}};
+document.getElementById('next').onclick=function(){if(page<pages){page++;load()}};
+if(token())document.getElementById('auth').textContent='JWT found in local storage.';
+load();
+</script></body></html>
